@@ -21,8 +21,13 @@ const out = process.env.MAKEFUN_OUTPUT_DIR ?? process.env.OUTPUT_DIR ?? '/output
 
 // Start from an empty output directory: a stale file from an earlier run
 // must never leak into this one, or the grader's two runs could differ.
-rmSync(out, { recursive: true, force: true });
+// The output directory itself is never removed — the grader mounts it and
+// forbids removing it (rmSync on it fails with EACCES and the run exits
+// 1) — so only the entries inside it are cleared.
 mkdirSync(out, { recursive: true });
+for (const entry of readdirSync(out)) {
+  rmSync(join(out, entry), { recursive: true, force: true });
+}
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) {
